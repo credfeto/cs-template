@@ -9,7 +9,7 @@ Canonical source for shared AI instruction files, GitHub workflow templates, and
 | main    | [![Build: Pre-Release][pre-release-img]][pre-release] |
 | release | [![Build: Release][release-img]][release]             |
 
-## Repository Secrets
+## Repository Secrets and Variables
 
 `approve-dependabot.yml` runs on `pull_request`. A run that Dependabot triggers reads only Dependabot secrets, not Actions secrets.
 
@@ -27,6 +27,12 @@ Set it for several repositories, with the token in the `SOURCE_PUSH_TOKEN` envir
 for repo in <owner>/<repo1> <owner>/<repo2>; do
   printf '%s' "$SOURCE_PUSH_TOKEN" | gh secret set SOURCE_PUSH_TOKEN --app dependabot -R "$repo"
 done
+```
+
+The job also runs only when the Actions variable `DEPENDABOT_AUTOMERGE` is set to `true`. Without it the job is skipped, not failed, so Dependabot pull requests are not approved or auto-merged:
+
+```bash
+gh variable set DEPENDABOT_AUTOMERGE --body true -R <owner>/<repo>
 ```
 
 ## Changelog
