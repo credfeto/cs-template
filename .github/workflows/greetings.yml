@@ -3,15 +3,12 @@
 name: Greetings
 on:
   issues:
-    types:
-      - opened
-  pull_request_target:
+    # Sort order: alphabetical, ascending, case-insensitive
     types:
       - opened
 
 permissions:
   issues: write
-  pull-requests: write
 
 jobs:
   greeting:
@@ -22,4 +19,5 @@ jobs:
         with:
           repo_token: "${{secrets.GITHUB_TOKEN}}"
           issue_message: "Thanks for opening your first issue here! Please make sure you have read the contributing guidelines."
+          # The action reads pr_message as required despite its action.yml marking it optional, so it must stay for an issues-only trigger
           pr_message: "Thanks for opening this pull request! Please make sure you have read the contributing guidelines."
