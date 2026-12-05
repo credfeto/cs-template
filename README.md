@@ -11,9 +11,9 @@ Canonical source for shared AI instruction files, GitHub workflow templates, and
 
 ## Repository Secrets and Variables
 
-`approve-dependabot.yml` runs on `pull_request`. A run that Dependabot triggers reads only Dependabot secrets, not Actions secrets.
+`approve-dependabot.yml` approves and auto-merges Dependabot pull requests into `main` from `dependabot/github_actions/` and `dependabot/npm_and_yarn/` branches. Pull requests for other ecosystems are not approved or auto-merged.
 
-So `SOURCE_PUSH_TOKEN` must be set as a Dependabot secret as well as an Actions secret, or the workflow cannot approve and auto-merge Dependabot pull requests.
+It runs on `pull_request` and only for `dependabot[bot]`, and a run that Dependabot triggers reads only Dependabot secrets, not Actions secrets. So `SOURCE_PUSH_TOKEN` must be set as a Dependabot secret. If it is missing, the job's "Check Required Secrets" step fails on every Dependabot pull request, unless `DEPENDABOT_AUTOMERGE` (below) is not `true`, in which case the job is skipped. Other workflows in this repository read `SOURCE_PUSH_TOKEN` as an Actions secret, so set it there too.
 
 Set it for one repository:
 
