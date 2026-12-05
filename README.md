@@ -9,6 +9,26 @@ Canonical source for shared AI instruction files, GitHub workflow templates, and
 | main    | [![Build: Pre-Release][pre-release-img]][pre-release] |
 | release | [![Build: Release][release-img]][release]             |
 
+## Repository Secrets
+
+`approve-dependabot.yml` runs on `pull_request`. A run that Dependabot triggers reads only Dependabot secrets, not Actions secrets.
+
+So `SOURCE_PUSH_TOKEN` must be set as a Dependabot secret as well as an Actions secret, or the workflow cannot approve and auto-merge Dependabot pull requests.
+
+Set it for one repository:
+
+```bash
+gh secret set SOURCE_PUSH_TOKEN --app dependabot -R <owner>/<repo>
+```
+
+Set it for several repositories, with the token in the `SOURCE_PUSH_TOKEN` environment variable. The value is piped on stdin so it does not appear in the process arguments:
+
+```bash
+for repo in <owner>/<repo1> <owner>/<repo2>; do
+  printf '%s' "$SOURCE_PUSH_TOKEN" | gh secret set SOURCE_PUSH_TOKEN --app dependabot -R "$repo"
+done
+```
+
 ## Changelog
 
 View [changelog][changelog].
