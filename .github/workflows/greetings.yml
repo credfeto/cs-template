@@ -9,6 +9,8 @@ on:
 
 permissions:
   issues: write
+  # The action lists the author's pull requests to decide whether an issue is their first contribution
+  pull-requests: read
 
 jobs:
   greeting:
