@@ -13,15 +13,15 @@ Canonical source for shared AI instruction files, GitHub workflow templates, and
 
 `approve-dependabot.yml` approves and auto-merges Dependabot pull requests into `main` from `dependabot/github_actions/` and `dependabot/npm_and_yarn/` branches. Pull requests for other ecosystems are not approved or auto-merged.
 
-It runs on `pull_request` and only for `dependabot[bot]`, and a run that Dependabot triggers reads only Dependabot secrets, not Actions secrets. So `SOURCE_PUSH_TOKEN` must be set as a Dependabot secret. If it is missing, the job's "Check Required Secrets" step fails on every Dependabot pull request, unless `DEPENDABOT_AUTOMERGE` (below) is not `true`, in which case the job is skipped. Other workflows in this repository read `SOURCE_PUSH_TOKEN` as an Actions secret, so set it there too.
+A workflow run that a Dependabot event triggers reads only Dependabot secrets, not Actions secrets. Several workflows read `SOURCE_PUSH_TOKEN` in such runs: `approve-dependabot.yml`, which runs on `pull_request` only for `dependabot[bot]`, and `pr-lint.yml`, which runs on every pull request into `main`. So `SOURCE_PUSH_TOKEN` must be set both as a Dependabot secret and as an Actions secret, which the other runs read. Without the Dependabot copy, those workflows' "Check Required Secrets" steps fail on Dependabot pull requests; `approve-dependabot.yml` is skipped instead when `DEPENDABOT_AUTOMERGE` (below) is not `true`.
 
-Set it for one repository:
+Set the Dependabot copy for one repository:
 
 ```bash
 gh secret set SOURCE_PUSH_TOKEN --app dependabot -R <owner>/<repo>
 ```
 
-Set it for several repositories, with the token in the `SOURCE_PUSH_TOKEN` environment variable. The value is piped on stdin so it does not appear in the process arguments:
+Set the Dependabot copy for several repositories, with the token in the `SOURCE_PUSH_TOKEN` environment variable. The value is piped on stdin so it does not appear in the process arguments:
 
 ```bash
 for repo in <owner>/<repo1> <owner>/<repo2>; do
@@ -29,7 +29,7 @@ for repo in <owner>/<repo1> <owner>/<repo2>; do
 done
 ```
 
-The job also runs only when the Actions variable `DEPENDABOT_AUTOMERGE` is set to `true`. Without it the job is skipped, not failed, so Dependabot pull requests are not approved or auto-merged:
+`approve-dependabot.yml` also runs only when the Actions variable `DEPENDABOT_AUTOMERGE` is set to `true`. Without it its job is skipped, not failed, so Dependabot pull requests are not approved or auto-merged:
 
 ```bash
 gh variable set DEPENDABOT_AUTOMERGE --body true -R <owner>/<repo>
