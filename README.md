@@ -13,7 +13,7 @@ Canonical source for shared AI instruction files, GitHub workflow templates, and
 
 `approve-dependabot.yml` approves and auto-merges Dependabot pull requests into `main` from `dependabot/github_actions/` and `dependabot/npm_and_yarn/` branches. Pull requests for other ecosystems are not approved or auto-merged.
 
-A workflow run that a Dependabot event triggers reads only Dependabot secrets, not Actions secrets. Several workflows read `SOURCE_PUSH_TOKEN` in such runs: `approve-dependabot.yml`, which runs on `pull_request` only for `dependabot[bot]`, and `pr-lint.yml`, which runs on every pull request into `main`. So `SOURCE_PUSH_TOKEN` must be set both as a Dependabot secret and as an Actions secret, which the other runs read. Without the Dependabot copy, those workflows' "Check Required Secrets" steps fail on Dependabot pull requests; `approve-dependabot.yml` is skipped instead when `DEPENDABOT_AUTOMERGE` (below) is not `true`.
+A workflow run that a Dependabot event triggers reads only Dependabot secrets, not Actions secrets. Several workflows read `SOURCE_PUSH_TOKEN` in such runs, including `approve-dependabot.yml`, which runs on `pull_request` only for `dependabot[bot]`, and `pr-lint.yml`, which runs on every pull request into `main`. So `SOURCE_PUSH_TOKEN` must be set both as a Dependabot secret and as an Actions secret, which the other runs read. Without the Dependabot copy, those workflows' "Check Required Secrets" steps fail on Dependabot pull requests; `approve-dependabot.yml` is skipped instead when `DEPENDABOT_AUTOMERGE` (below) is not `true`.
 
 Set the Dependabot copy for one repository:
 
