@@ -24,6 +24,7 @@ gh secret set SOURCE_PUSH_TOKEN --app dependabot -R <owner>/<repo>
 Set the Dependabot copy for several repositories, with the token in the `SOURCE_PUSH_TOKEN` environment variable. The value is piped on stdin so it does not appear in the process arguments:
 
 ```bash
+: "${SOURCE_PUSH_TOKEN:?SOURCE_PUSH_TOKEN must be set}"
 for repo in <owner>/<repo1> <owner>/<repo2>; do
   printf '%s' "$SOURCE_PUSH_TOKEN" | gh secret set SOURCE_PUSH_TOKEN --app dependabot -R "$repo"
 done
