@@ -297,7 +297,7 @@ Overloads accept `string`, typed object (serialised to JSON), or `HttpStatusCode
 If `FunFair.Test.Common` or `FunFair.Test.Infrastructure` provides a helper for a pattern you are about to write from scratch, use the library version. Examples of patterns NOT to reinvent:
 
 - Custom `ILogger<T>` mocks → `this.GetTypedLogger<T>()`
-- Custom `TimeProvider` fakes -> `MockDateTimeSources` (`Past`, `Future`, `AdvancingDateTimeUseWithCaution`) from `FunFair.Test.Infrastructure`
+- Custom `TimeProvider` fakes → `MockDateTimeSources` (`Past`, `Future`, `AdvancingDateTimeUseWithCaution`) from `FunFair.Test.Infrastructure`
 - Custom `IHttpClientFactory` setups → `MockCreateClientWithResponse`
 
 ## Constructor-Bypassing Instantiation (MANDATORY)
