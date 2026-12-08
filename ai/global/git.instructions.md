@@ -129,10 +129,9 @@ When the `git` MCP server is connected, run these read-only operations through i
 
 ## Deleting or Renaming Tracked Files (MANDATORY)
 
-- <a id="deleting-or-renaming-tracked-files"></a>Delete a tracked file with `rm <path>`, then stage the deletion with `git -C <dir> add -A <path>`.
+- Delete a tracked file with `rm <path>`, then stage the deletion with `git -C <dir> add -A <path>`.
 - Rename or move a tracked file with `mv <old> <new>`, then stage both paths with `git -C <dir> add -A <old> <new>`, so that git records a rename rather than a deletion with an unrelated untracked file beside it.
-- Never use `git rm` or `git mv`, because the `enforce-git-policy` hook refuses them (see [Installed Hook Set](claude-hooks.instructions.md#reference-installed-hook-set)). The plain `rm` and `mv` are still checked by `enforce-allowed-dirs`, so every path must be inside the work tree.
-- This route is the sanctioned alternative to `git rm` and `git mv`, even though the hook's deny message says not to reach the same outcome with another tool, because it produces the same staged change through commands the hooks still check. It applies to those two subcommands only, never to any other hook block; see [A Hook Block Is Not a Puzzle to Solve](claude-hooks.instructions.md#a-hook-block-is-not-a-puzzle-to-solve-never-work-around-it-mandatory).
+- Never use `git rm` or `git mv`, because the `enforce-git-policy` hook refuses them (see [Installed Hook Set](claude-hooks.instructions.md#reference-installed-hook-set)). The plain `rm`/`mv` route is the sanctioned alternative, even though the deny message says not to reach the same outcome with another tool, because it produces the same staged change and `enforce-allowed-dirs` still checks every path. It applies to those two subcommands only, never to any other hook block; see [A Hook Block Is Not a Puzzle to Solve](claude-hooks.instructions.md#a-hook-block-is-not-a-puzzle-to-solve-never-work-around-it-mandatory).
 
 ## Destructive Commands (MANDATORY)
 
