@@ -129,8 +129,15 @@ When the `git` MCP server is connected, run these read-only operations through i
 
 ## Deleting or Renaming Tracked Files (MANDATORY)
 
-- When a git MCP server bound to the repository being worked on is connected, delete a tracked file with `mcp__git__rm` and rename or move one with `mcp__git__mv`, because the server checks every path before git sees it and acts only inside its own repository. Each changes the work tree and stages the change in one call; stage anything else still unstaged with `mcp__git__add`. `mcp__git__rm` refuses a file with uncommitted changes: run the [delete checks](#tracked-file-delete-checks), then discard its edits with `mcp__git__restore` (`staged` and `worktree` both set) and call `mcp__git__rm`, because deleting the file loses those edits anyway. `mcp__git__mv` refuses a destination that exists: run the [rename checks](#tracked-file-rename-checks). Never fall back to plain `rm`/`mv` to get past either refusal, because the refusal is what stops uncommitted edits being lost or an existing file being overwritten, and the plain commands skip that guard.
-- Otherwise (no git MCP server is connected, or its server instructions name a different repository), use the plain commands below. Nothing refuses an unsafe plain `rm` or `mv`, so run the checks below before every one, not only after a refusal.
+- When a git MCP server bound to the repository being worked on is connected, delete a tracked file with `mcp__git__rm` and rename or move one with `mcp__git__mv`, because the server checks every path before git sees it and acts only inside its own repository.
+- Each of those tools changes the work tree and stages the change in one call; stage anything else still unstaged with `mcp__git__add`.
+- `mcp__git__rm` refuses a file with uncommitted changes. Recover in this order:
+  - **P1.** Run the [delete checks](#tracked-file-delete-checks).
+  - **P2.** Discard its edits with `mcp__git__restore` (`staged` and `worktree` both set), because deleting the file loses those edits anyway.
+  - **P3.** Call `mcp__git__rm` again.
+- `mcp__git__mv` refuses a destination that exists: run the [rename checks](#tracked-file-rename-checks).
+- Never fall back to plain `rm`/`mv` to get past either refusal, because the refusal is what stops uncommitted edits being lost or an existing file being overwritten, and the plain commands skip that guard.
+- When no git MCP server bound to the repository is connected (none is connected, or its server instructions name a different repository), use the plain commands below. Nothing refuses an unsafe plain `rm` or `mv`, so run the checks below before every one, not only after a refusal.
 - Delete a tracked file with `rm <path>`, after the [delete checks](#tracked-file-delete-checks), then stage the deletion with `git -C <dir> add -A <path>`.
 - Rename or move a tracked file with `mv <old> <new>`, after the [rename checks](#tracked-file-rename-checks), then stage both paths with `git -C <dir> add -A <old> <new>`, so that git records a rename rather than a deletion with an unrelated untracked file beside it.
 - <a id="tracked-file-delete-checks"></a>The delete checks, for either route: run the `git status` check [Destructive Commands](#destructive-commands-mandatory) requires, and stash or commit as that section says any edits to the file you did not just create and intend to discard.
