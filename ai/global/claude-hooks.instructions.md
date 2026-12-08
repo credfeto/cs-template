@@ -58,12 +58,13 @@ enforces anything. Decide which of two cases applies:
 - **The block is correct.** The command broke a rule or took a shortcut the hook exists to stop.
   Change approach to the permitted way of doing the same thing; there is nothing to report. For
   example:
-  - `git grep` blocked by `enforce-git-dash-c`: use the Grep tool or plain `grep` instead.
+  - `git grep` blocked by `enforce-git-policy`: use the Grep tool or plain `grep` instead.
   - `cd <dir> && git <command>` blocked: use `git -C <dir> <command>`.
   - `git rm` or `git mv` blocked by `enforce-git-policy`: follow
     [Deleting or Renaming Tracked Files](git.instructions.md#deleting-or-renaming-tracked-files-mandatory).
-  - A file edit written through a Bash heredoc blocked by `block-no-verify` (a false positive on the
-    heredoc's text): make the edit with the Edit tool instead.
+  - A file edit written through a Bash heredoc whose text contains a `HUSKY=0` assignment, blocked
+    by `enforce-git-policy` (a false positive: that check reads the raw command text, heredoc
+    included): make the edit with the Edit tool instead.
 - <a id="hook-too-strict"></a>**The hook is too strict.** The operation is legitimate, and no form
   of it that the hook accepts exists. Do **not** get the same effect a different way. In
   particular, never:
