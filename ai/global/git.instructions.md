@@ -127,6 +127,13 @@ When the `git` MCP server is connected, run these read-only operations through i
   - Produce the list with `-z`: `git ls-files -z`, `git diff --name-only -z`.
   - Split captured output with `split('\0').filter(Boolean)`, because `-z` also ends the last entry with NUL and a plain split leaves a trailing empty name; for shell scripts see [Git File Lists](shell-scripts.instructions.md#git-file-lists).
 
+## Deleting or Renaming Tracked Files (MANDATORY)
+
+- <a id="deleting-or-renaming-tracked-files"></a>Delete a tracked file with `rm <path>`, then stage the deletion with `git -C <dir> add -A <path>`.
+- Rename or move a tracked file with `mv <old> <new>`, then stage both paths with `git -C <dir> add -A <old> <new>`, so that git records a rename rather than a deletion with an unrelated untracked file beside it.
+- Never use `git rm` or `git mv`, because the `enforce-git-policy` hook refuses them (see [Installed Hook Set](claude-hooks.instructions.md#reference-installed-hook-set)). The plain `rm` and `mv` are still checked by `enforce-allowed-dirs`, so every path must be inside the work tree.
+- This route is the sanctioned alternative to `git rm` and `git mv`, even though the hook's deny message says not to reach the same outcome with another tool, because it produces the same staged change through commands the hooks still check. It applies to those two subcommands only, never to any other hook block; see [A Hook Block Is Not a Puzzle to Solve](claude-hooks.instructions.md#a-hook-block-is-not-a-puzzle-to-solve-never-work-around-it-mandatory).
+
 ## Destructive Commands (MANDATORY)
 
 Before any command that can discard uncommitted work (`git reset --hard`, `git checkout`/`restore` over tracked files, `git clean`), run `git status` first. If it shows uncommitted changes you did not just create and intend to discard, stash them (`git -C <dir> stash -u`, `-u` to include untracked files) or commit them before proceeding. Running the destructive command directly on the assumption the tree is clean, without checking, silently discards any uncommitted work that is there; the check costs one command and is never skippable "because it should be clean".
