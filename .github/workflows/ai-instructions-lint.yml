@@ -35,16 +35,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
-          persist-credentials: false
           fetch-depth: 1
 
       - name: "Check instruction numbering"
-        uses: ./.github/actions/check-instructions-numbering # zizmor: ignore[self-repository] actionlint rejects the $/ form
+        uses: ./.github/actions/check-instructions-numbering
 
       - name: "Check instruction anchors"
         if: success() || failure()
-        uses: ./.github/actions/check-instructions-anchors # zizmor: ignore[self-repository] actionlint rejects the $/ form
+        uses: ./.github/actions/check-instructions-anchors
 
       - name: "Check NEEDS YOU markers"
         if: success() || failure()
-        uses: ./.github/actions/check-instructions-needs-you-markers # zizmor: ignore[self-repository] actionlint rejects the $/ form
+        uses: ./.github/actions/check-instructions-needs-you-markers
