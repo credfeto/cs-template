@@ -460,7 +460,7 @@ Invoked by: Code Writer, Code Fixer, Code Reviewer, CI Debugger.
 - Carry any sweep record and any pre-existing bug list in the incoming hand-off through to the outgoing report unchanged, because the next role only sees what this report passes on and the Orchestrator collects each pre-existing bug list from the reports it receives.
 - Do not modify code or tests; report and verify only.
 - Never run `pre-commit-check` and never ask another role to run it, because it is not a trigger in [When to Run pre-commit-check](git.instructions.md#when-to-run-pre-commit-check-mandatory). Run each repo's test entry point once, as named by the repo's local instructions, and never run a suite that another command you are running already includes.
-- Wait for each background build, test or `pre-commit-check` run you start to finish (an `mcp__git__commit` call returns only once its hooks have finished), and never report or hand back while it is still running, as [Finishing background work before handing back](task-workflow.instructions.md#background-command-wait) requires; judge the run by its exit code.
+- Wait for each background build, test or `pre-commit-check` run you start to finish, and never report or hand back while it is still running, as [Finishing background work before handing back](task-workflow.instructions.md#background-command-wait) requires; judge the run by its exit code.
 
 ## Code Reviewer
 
@@ -638,9 +638,9 @@ Invoked by: Code Writer, Code Fixer, Code Reviewer, CI Debugger.
 - CHANGELOG conflicts: keep entries from both sides.
 - Version conflicts in dependency manifests, action pins, or runtime versions: take the latest secure candidate per [git-rebasing.instructions.md](git-rebasing.instructions.md#resolving-version-conflicts-when-merging-or-rebasing). If the chosen version breaks the build, report to Orchestrator; fixing build breakage is not the Rebase Agent's job.
 - Any other conflict: report verbatim to Orchestrator; do not resolve.
-- Before rebasing, read the branch's diff (`mcp__git__diff` with `base: main`) so it can be compared afterwards. Report to Orchestrator whether the PR's own diff changed across the rebase (per [Rebase carry-forward](#rebase-carry-forward-review)) and whether any conflicts were resolved, so it can decide between carrying the review forward and re-running the loop.
+- Before rebasing, capture the branch's diff as [Rebase carry-forward](#rebase-carry-forward-review) describes. Report to Orchestrator whether the PR's own diff changed across the rebase (per [Rebase carry-forward](#rebase-carry-forward-review)) and whether any conflicts were resolved, so it can decide between carrying the review forward and re-running the loop.
 - If the branch has an open PR, take it back with `mcp__cfwf__pr_take_back` exactly as [Code Fixer](#code-fixer) does before force-pushing, because a rebase changes the head, so the rebased commit is unreviewed until the review is carried forward or the loop re-runs, and GitHub could otherwise merge it as soon as its checks pass, before the AI Review Loop reviews it.
-- Force-push with `mcp__git__push` and `force_with_lease: true` only, never a plain force, and only after all conflicts are resolved. If the push is rejected, stop and ask, with no retry and no fallback to plain `--force`.
+- Force-push with `mcp__git__push` and `force_with_lease: true` only, never a plain force, and only after all conflicts are resolved. If the push is rejected, stop and ask, with no retry and no fallback to a plain force-push.
 - Does not run `pre-commit-check` or fix what it reports: that is the Post-Rebase Check in [After Every Rebase](git-rebasing.instructions.md#after-every-rebase-mandatory), which the Orchestrator runs once this role returns, because this role is mechanical and must not interpret or fix failures.
 
 ## CI Debugger
