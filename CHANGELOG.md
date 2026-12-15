@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
+- Exempted MSBuild project files from list sort order comments in AI instructions
 ### Deprecated
 ### Removed
 ### Deployment Changes
