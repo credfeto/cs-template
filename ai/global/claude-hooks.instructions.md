@@ -63,11 +63,9 @@ enforces anything. Decide which of two cases applies:
   - Any raw `git` command blocked, in any directory and in any form (`git grep`, `git -C <dir> ...`,
     `cd <dir> && git ...`): use the matching git MCP tool from
     [Git via the git MCP](git.instructions.md#git-via-the-git-mcp-mandatory), such as
-    `mcp__git__grep` for `git grep`.
-  - `git rm` or `git mv` blocked: follow
-    [Deleting or Renaming Tracked Files](git.instructions.md#deleting-or-renaming-tracked-files-mandatory),
-    which uses `mcp__git__rm` and `mcp__git__mv`; for `git rm --cached` see
-    [Untracking a File](git.instructions.md#git-rm-no-plain-route).
+    `mcp__git__grep` for `git grep`, or `mcp__git__rm` and `mcp__git__mv` for `git rm` and `git mv`
+    (see [Deleting or Renaming Tracked Files](git.instructions.md#deleting-or-renaming-tracked-files-mandatory)
+    and, for `git rm --cached`, [Untracking a File](git.instructions.md#git-rm-no-plain-route)).
   - A file edit written through a Bash heredoc whose text contains a `HUSKY=0` assignment, blocked
     by `enforce-git-policy` (a false positive: that check reads the raw command text, heredoc
     included): make the edit with the Edit tool instead.
