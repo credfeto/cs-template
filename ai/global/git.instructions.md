@@ -129,7 +129,7 @@ Run every git operation through the `git` MCP server's tools (`mcp__git__*`). Th
 | Create a branch (from `origin/main` by default) and switch to it | `mcp__git__create_branch` | `git switch -c <branch> origin/main` |
 | Check out a PR's head, detached | `mcp__git__switch_to_pr` | `git fetch origin pull/<number>/head`, `git switch --detach FETCH_HEAD` |
 | Fast-forward the current branch to its upstream | `mcp__git__fast_forward` | `git merge --ff-only origin/<branch>`, `git pull --ff-only` |
-| Delete a fully pushed and merged local branch | `mcp__git__delete_branch` | `git fetch --all --prune`, `git branch -d <branch>` |
+| Delete a fully pushed and merged local branch | `mcp__git__fetch`, then `mcp__git__delete_branch` only if the fetch succeeded | `git fetch --all --prune`, `git branch -d <branch>` |
 | Rebase the current branch onto `origin/main` | `mcp__git__rebase_on_main` | `git fetch origin main`, `git rebase origin/main` |
 | Continue a rebase once its conflicts are resolved and staged | `mcp__git__rebase_continue` | `git rebase --continue` |
 | Abort a rebase | `mcp__git__rebase_abort` | `git rebase --abort` |
@@ -183,9 +183,12 @@ A fork PR's commits live on the fork, so it can be reviewed detached but commits
 
 ## Deleting Local Branches
 
-An agent may delete a local branch without asking only with `mcp__git__delete_branch`, which applies every check itself: it fetches every remote with pruning first, then refuses `main`, `master`, `develop` and `release/*`, a branch checked out in any worktree (including one a human created), and a branch with commits that are on no remote-tracking branch, and deletes with `git branch -d`, which also refuses a branch that is not merged. It never force-deletes.
+An agent may delete a local branch without asking only by this sequence:
 
-If it refuses, or its fetch fails, keep the branch and report the output verbatim, so the human can fix a broken remote or decide; never set an upstream, force the deletion or get round the refusal another way. Deleting a remote branch, or a local branch the tool refuses, still needs human approval.
+- **P1.** Call `mcp__git__fetch`, which fetches `origin` and prunes its remote-tracking refs that are gone from it. If it fails, delete no branch: stop and report its output verbatim, because a stale remote-tracking ref can make a branch look pushed or merged when it is not, and `mcp__git__delete_branch` does not promise to refuse when its own fetch fails.
+- **P2.** Only once P1 has succeeded, call `mcp__git__delete_branch`, which applies the remaining checks itself: it fetches every remote with pruning first, then refuses `main`, `master`, `develop` and `release/*`, a branch checked out in any worktree (including one a human created), and a branch with commits that are on no remote-tracking branch, and deletes with `git branch -d`, which also refuses a branch that is not merged. It never force-deletes.
+
+If it refuses, keep the branch and report the output verbatim, so the human can fix a broken remote or decide; never set an upstream, force the deletion or get round the refusal another way. Deleting a remote branch, or a local branch the tool refuses, still needs human approval.
 
 ## Avoid `git worktree`
 
