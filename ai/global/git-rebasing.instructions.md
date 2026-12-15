@@ -6,9 +6,9 @@
 
 If already on the correct, existing work branch for this task (i.e. resuming work rather than branching fresh from `main`), bring it up to date **before** running the [Pre-Work Baseline Check](git.instructions.md#pre-work-baseline-check-mandatory-before-starting-any-work), as three distinct, ordered steps:
 
-- **P1.** **Fetch**: `mcp__git__fetch` when the git MCP server is connected, otherwise `git -C <repodir> fetch origin main` (see [Read-Only Git via the git MCP](git.instructions.md#read-only-git-via-the-git-mcp-mandatory-when-available)); always fetch first, regardless of whether a rebase turns out to be needed.
-- **P2.** **Check**: `git -C <repodir> rev-list --count HEAD..origin/main`; a non-zero count means `origin/main` has advanced and a rebase is needed.
-- **P3.** **Rebase**: only if P2 found new commits, rebase onto `origin/main` now, following [Resolving Version Conflicts When Merging or Rebasing](#resolving-version-conflicts-when-merging-or-rebasing) below and, when the branch has already been pushed, [Force-Pushing a Rebased Branch](#force-pushing-a-rebased-branch-mandatory), then run the [After Every Rebase](#after-every-rebase-mandatory) check.
+- **P1.** **Fetch**: `mcp__git__fetch` (see [Git via the git MCP](git.instructions.md#git-via-the-git-mcp-mandatory)); always fetch first, regardless of whether a rebase turns out to be needed.
+- **P2.** **Check**: `mcp__git__compare` (`head` `HEAD`, `base` `origin/main`); a non-zero `behind` count means `origin/main` has advanced and a rebase is needed.
+- **P3.** **Rebase**: only if P2 found new commits, rebase onto `origin/main` now with `mcp__git__rebase_on_main`, following [Resolving Rebase Conflicts](#resolving-rebase-conflicts) and [Resolving Version Conflicts When Merging or Rebasing](#resolving-version-conflicts-when-merging-or-rebasing) below and, when the branch has already been pushed, [Force-Pushing a Rebased Branch](#force-pushing-a-rebased-branch-mandatory), then run the [After Every Rebase](#after-every-rebase-mandatory) check.
 
 A branch just created fresh from an up-to-date `main` doesn't need this; it starts current by construction.
 
@@ -16,8 +16,8 @@ A branch just created fresh from an up-to-date `main` doesn't need this; it star
 
 Never squash commits, and never propose or offer squashing, for any reason, including reducing the number of rebase conflict stops or tidying the history. Every commit is kept and replayed individually.
 
-- **P1.** Never combine commits: no `squash`, `fixup` or `--autosquash` in an interactive rebase, no `git merge --squash`, and no `git reset --soft` followed by a single commit.
-- **P2.** Never use `git commit --amend` to fold separate changes into one commit; see [Commit Rules](git-commits.instructions.md#commit-rules-mandatory).
+- **P1.** Never combine commits: no `squash`, `fixup` or `--autosquash` in an interactive rebase, no `git merge --squash`, and no `git reset --soft` followed by a single commit. None of these has a git MCP tool, and `mcp__git__rebase_on_main` is never interactive.
+- **P2.** Never fold separate changes into one commit by amending (`mcp__git__amend_message` changes only the message); see [Commit Rules](git-commits.instructions.md#commit-rules-mandatory).
 - **P3.** Never squash-merge a PR, and never propose it; see [github-cli.instructions.md](github-cli.instructions.md).
 - **P4.** A plain rebase that replays every commit unchanged remains allowed, under [Force-Pushing a Rebased Branch](#force-pushing-a-rebased-branch-mandatory). Resolve each conflict stop as it comes; never offer squashing as a shortcut.
 
@@ -36,9 +36,18 @@ A rebase pulls in unknown content from `origin/main` (other people's commits, pl
 Rebasing a pushed branch rewrites its history, so pushing it needs a force-push. That is allowed only for a pure rebase that passes every check below, because a force-push to a shared branch, or over commits someone else pushed, destroys their work. This applies to every role that rebases a pushed branch, including the [Rebase Agent](agent-roles.instructions.md#rebase-agent).
 
 - **P1.** Before rebasing, refuse `main`, `master`, `develop`, `release/*` and any other shared branch: only a personal feature or topic branch may be rebased and force-pushed.
-- **P2.** Before rebasing, fetch the branch (`mcp__git__fetch` when the git MCP server is connected, otherwise `git -C <repodir> fetch origin <branch>`; see [Read-Only Git via the git MCP](git.instructions.md#read-only-git-via-the-git-mcp-mandatory-when-available)) and confirm that local HEAD equals remote HEAD: `git -C <repodir> rev-parse refs/heads/<branch>` must print the same SHA as `git -C <repodir> rev-parse refs/remotes/origin/<branch>`, because a difference means the local branch is not what was pushed, so the force-push would not be a pure rebase of the remote branch and could drop commits pushed from elsewhere.
-- **P3.** Push with `git -C <repodir> push --force-with-lease origin <branch>` only. Never use plain `--force` (or `-f`), because only the lease refuses to overwrite commits pushed since the fetch.
-- **P4.** If any check above fails, or the push is rejected, stop and ask the human, quoting the output verbatim as [Command Failure Reporting](git.instructions.md#command-failure-reporting-mandatory) requires. Do not retry the push and do not fall back to plain `--force`.
+- **P2.** Before rebasing, fetch the branch (`mcp__git__fetch`; see [Git via the git MCP](git.instructions.md#git-via-the-git-mcp-mandatory)) and confirm that local HEAD equals remote HEAD: `mcp__git__rev_parse` with `ref` `<branch>` must return the same SHA as with `ref` `origin/<branch>` (`mcp__git__rebase_on_main` also refuses a branch that is not where `origin`'s branch is), because a difference means the local branch is not what was pushed, so the force-push would not be a pure rebase of the remote branch and could drop commits pushed from elsewhere.
+- **P3.** Push with `mcp__git__push` with `force_with_lease: true` only. There is no plain force option, and never get the effect of one another way, because only the lease refuses to overwrite commits pushed since the fetch.
+- **P4.** If any check above fails, or the push is rejected, stop and ask the human, quoting the output verbatim as [Command Failure Reporting](git.instructions.md#command-failure-reporting-mandatory) requires. Do not retry the push and do not fall back to a plain force-push.
+
+## Resolving Rebase Conflicts
+
+`mcp__git__rebase_on_main` fetches `origin` and rebases the current branch onto `origin/main`, running the repository's hooks. It returns `up_to_date`, `rebased` (with the new HEAD and whether the push needs `force_with_lease`) or `conflict` (with the unmerged files and the step it stopped at, leaving the rebase in progress):
+
+- **P1.** Resolve each unmerged file: edit it for a line-by-line resolution, or, where taking one side whole is allowed (never for a version-bearing file; see [Resolving Version Conflicts When Merging or Rebasing](#resolving-version-conflicts-when-merging-or-rebasing)), take it with `mcp__git__restore` (`staged` and `worktree` both set) and a `source` ref, `origin/main` for `main`'s version or the SHA of the commit being replayed (from `mcp__git__log` of `origin/<branch>`) for the branch's own. There is no `--ours`/`--theirs` option.
+- **P2.** Stage each resolved file with `mcp__git__add`, and confirm with `mcp__git__status` that no unmerged entry is left.
+- **P3.** Call `mcp__git__rebase_continue`, which keeps each commit's message and may stop at a later commit's conflict; repeat from P1 until it returns `rebased`.
+- **P4.** When a conflict must be reported rather than resolved, report it verbatim and do not resolve it. Only when the rebase is to be abandoned, call `mcp__git__rebase_abort` after the status check in [Destructive Commands](git.instructions.md#destructive-commands-mandatory); it puts the branch back where it was before the rebase and discards any resolutions made so far.
 
 ## Resolving Version Conflicts When Merging or Rebasing
 

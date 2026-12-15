@@ -27,16 +27,18 @@ A `PreToolUse` hook denial (a tool result explaining the call was blocked) means
 
 What "the specific thing" above means in practice:
 
-- `git commands must use "git -C <dir>" format` means add `-C <dir>` to that git invocation, not a
-  general git problem.
-- `git commit must run with run_in_background: true` means add that tool parameter, not switch to
-  a different commit approach.
+- A denial of a raw `git` command means run that operation through its git MCP tool, as
+  [Git via the git MCP](git.instructions.md#git-via-the-git-mcp-mandatory) maps it, not a general
+  git problem; an operation no tool covers is not available to agents
+  ([P3](git.instructions.md#git-operation-no-tool) there).
+- A denial saying a command such as `npm test` must run with `run_in_background: true` means add
+  that tool parameter, not switch to a different approach.
 
 Fixing one hook's violation at a time and retrying can trigger a second hook's denial on the same
 call, so satisfy every applicable rule in the one call that is retried rather than discovering them
-one by one. The most common case is a command that must satisfy both a git-invocation-shape hook
-and a must-be-backgrounded hook at once: `git -C <dir> commit -m "..."` invoked with
-`run_in_background: true` set on that same tool call.
+one by one. The most common case is a long-running command that must satisfy both a
+must-be-backgrounded hook and the wrapper-command blocklist at once: `pre-commit-check` invoked
+with `run_in_background: true` set on that same tool call and no `timeout` wrapper.
 
 Different denials on similar-looking commands usually come from **different** hooks with
 **different** fixes; do not average them into one general theory (e.g. "backgrounding is broken").
@@ -58,12 +60,14 @@ enforces anything. Decide which of two cases applies:
 - **The block is correct.** The command broke a rule or took a shortcut the hook exists to stop.
   Change approach to the permitted way of doing the same thing; there is nothing to report. For
   example:
-  - `git grep` blocked by `enforce-git-policy`: use the Grep tool or plain `grep` instead.
-  - `cd <dir> && git <command>` blocked: use `git -C <dir> <command>`.
-  - `git rm` or `git mv` that deletes or moves the file, blocked by `enforce-git-policy`: follow
-    [Deleting or Renaming Tracked Files](git.instructions.md#deleting-or-renaming-tracked-files-mandatory).
-    `git rm --cached`, a dry run and an unresolvable argument have no plain `rm`/`mv` route; see
-    [Forms With No Plain Route](git.instructions.md#git-rm-no-plain-route).
+  - Any raw `git` command blocked, in any directory and in any form (`git grep`, `git -C <dir> ...`,
+    `cd <dir> && git ...`): use the matching git MCP tool from
+    [Git via the git MCP](git.instructions.md#git-via-the-git-mcp-mandatory), such as
+    `mcp__git__grep` for `git grep`.
+  - `git rm` or `git mv` blocked: follow
+    [Deleting or Renaming Tracked Files](git.instructions.md#deleting-or-renaming-tracked-files-mandatory),
+    which uses `mcp__git__rm` and `mcp__git__mv`; for `git rm --cached` see
+    [Untracking a File](git.instructions.md#git-rm-no-plain-route).
   - A file edit written through a Bash heredoc whose text contains a `HUSKY=0` assignment, blocked
     by `enforce-git-policy` (a false positive: that check reads the raw command text, heredoc
     included): make the edit with the Edit tool instead.
@@ -74,8 +78,9 @@ enforces anything. Decide which of two cases applies:
     blocked command would have done;
   - use copy-and-swap tricks, such as copying files aside and swapping them back, to stand in for a
     blocked copy, compare or restore;
-  - switch to a different command or tool with the same effect, such as `git checkout -- <path>`
-    when `git restore` is blocked;
+  - switch to a different command or tool with the same effect, such as plain `rm` when
+    `mcp__git__rm` refuses a file, or a shell `git` command when a git MCP tool refuses or does
+    not exist;
   - create or edit any settings, permission or hook file to make the blocked command run, including
     `.claude/settings*.json` in any repository, anything under `~/.claude/`, and any `CLAUDE.md`, or
     load a skill that does so;
@@ -87,10 +92,10 @@ enforces anything. Decide which of two cases applies:
   [Hook Blocks in Hand-offs](agent-roles.instructions.md#hook-blocks-in-hand-offs-mandatory).
 
 In both cases, retrying the same operation in a form the hook accepts is fine: literal paths instead
-of variables, `git -C <dir>` instead of `cd && git`, `run_in_background: true` on the same call, as
-[Read the Denial's Stated Reason Literally](#read-the-denials-stated-reason-literally-mandatory)
+of variables, the git MCP tool instead of a raw `git` command, `run_in_background: true` on the same
+call, as [Read the Denial's Stated Reason Literally](#read-the-denials-stated-reason-literally-mandatory)
 describes. An agent that hits a `git grep` block and stops to ask is behaving correctly; the answer
-is that the block is correct and plain `grep` is the permitted form.
+is that the block is correct and `mcp__git__grep` is the permitted form.
 
 ## A Permission Denial Is Not a Hook Denial (MANDATORY)
 
@@ -149,10 +154,8 @@ Instead:
 - **P1.** Rewrite the command in its rule-compliant form and retry it at once, in the same turn.
   Each of these shapes escalates for the same reason as a search without its exclusions: the
   permission system cannot prove what the call will touch from its text alone.
-  - `git -C <dir> <command>`, not `cd <dir>; git <command>` or `cd <dir> && git <command>` (see
-    [Running Git Commands in a Specific Directory](git.instructions.md#running-git-commands-in-a-specific-directory)).
-    For a read-only status, diff, log or fetch, the git MCP tool avoids the shell form entirely; see
-    [Read-Only Git via the git MCP](git.instructions.md#read-only-git-via-the-git-mcp-mandatory-when-available).
+  - A git operation through its git MCP tool, never a shell `git` command in any form (see
+    [Git via the git MCP](git.instructions.md#git-via-the-git-mcp-mandatory)).
   - Literal values, not `$VAR` or any other shell expansion, because an allow rule matches the
     text as written and cannot see what a variable expands to.
   - One simple command per call, not a `;` or `&&` chain, because every part of a chain must match
@@ -220,7 +223,7 @@ This applies to every tool (`npm`, `dotnet`, `bun`, `pip`, `git` and so on), not
 - Run each command as one plain command from the working directory.
 - Never add a `cd`, a `;` or `&&` chain, a redirect to a file (such as `> $TMPDIR/out.log`), or a pipe (such as `| tail`): each of those forms makes the permission allow list reject the call, while the plain form is allowed.
 - Read the output from the tool result instead of redirecting or piping it.
-- A tool-specific directory option (such as `npm --prefix <dir>` or `git -C <dir>`) is allowed only where that tool's own instructions say so, and only for a directory inside the allowed roots.
+- A tool-specific directory option (such as `npm --prefix <dir>`) is allowed only where that tool's own instructions say so, and only for a directory inside the allowed roots.
 
 ## Reference: Installed Hook Set
 
@@ -240,7 +243,7 @@ that hook rather than at their own position, since they have none:
 | `env-var-blocklist` (data file, not a hook) | N/A | Environment variables (`PATH`, `IFS`, `LD_PRELOAD`, `GIT_*`, and similar) that `reject-obfuscated-commands` refuses to let a command assign, because they change how *other* commands are located, parsed, or attributed. |
 | `enforce-allowed-dirs` | Any path a Bash command writes (redirection targets and the arguments of every `writer` command in `command-allowlist`) that is outside a configured allowlist of directory roots or inside Claude Code's own configuration (including `.claude` settings, hooks, agents, skills, commands, plugins and `CLAUDE.md`, `.claude.json`, `.mcp.json`, and `/etc/claude-code`); a `command-allowlist` entry with no `read-only`/`writer` classification; `cd`/`pushd`, `git -C`, `npm --prefix`, `find` starting points, and `rm`/`mv`/`cp` operands outside the roots, plus flags on those same commands that turn a path argument into code execution (`git --exec-path`/`--git-dir`/`--work-tree`, most `git -c` keys, `npm --script-shell`, `find -exec`/`-delete`, `rm --no-preserve-root`). Also registered for Edit, Write and NotebookEdit calls, where it blocks edits to Claude Code's configuration, the user's git, gh and curl configuration, and any repository's git configuration and hooks | The single write-target policy for the agent's tool calls. The permission-rule syntax has no typed placeholder for "a directory goes here", so a wildcarded directory position also matches any option injected there; this hook does the positional check statically instead, and denying writes to the agent's own configuration stops it changing the rules that constrain it. Configured via `allowed-dirs` (or a host-local `allowed-dirs.local` override); a directory outside every configured root blocks, and the hook fails closed. |
 | `enforce-git-identity` | Git subcommands that create or rewrite commits (or precede one, like `fetch`) unless git identity and GPG signing are correctly configured | Prevents an unsigned or misattributed commit from being created at all, rather than relying on review to catch it afterwards. |
-| `enforce-git-policy` | Any git subcommand not written as `git -C <dir> <command>` (a missing `-C` is corrected automatically where that is safe, otherwise blocked); a git subcommand not on its allowlist; any `git config` write, at every scope (reads are allowed); `--config-env`; and the hook-bypass flags `--no-verify` (and its abbreviations), `-n` on `git commit`, and a `HUSKY=0` assignment. `git rm` and `git mv` that delete or move the file are refused with a fix-and-retry message naming the plain `rm`/`mv` route in [Deleting or Renaming Tracked Files](git.instructions.md#deleting-or-renaming-tracked-files-mandatory); `git rm --cached`, a dry run and an unresolvable argument are stopped outright; see [Forms With No Plain Route](git.instructions.md#git-rm-no-plain-route) | Enforces "never bypass hooks or formatters": a failing pre-commit hook must be fixed and retried, not skipped. It replaces the old `enforce-git-dash-c` hook and the separately installed `block-no-verify` tool; see [Running Git Commands in a Specific Directory](git.instructions.md#running-git-commands-in-a-specific-directory). |
+| `enforce-git-policy` | Any git subcommand not written as `git -C <dir> <command>` (a missing `-C` is corrected automatically where that is safe, otherwise blocked); a git subcommand not on its allowlist; any `git config` write, at every scope (reads are allowed); `--config-env`; and the hook-bypass flags `--no-verify` (and its abbreviations), `-n` on `git commit`, and a `HUSKY=0` assignment. `git rm` and `git mv` that delete or move the file are refused with a fix-and-retry message; `git rm --cached`, a dry run and an unresolvable argument are stopped outright. The agent route for all of these is `mcp__git__rm` and `mcp__git__mv`; see [Deleting or Renaming Tracked Files](git.instructions.md#deleting-or-renaming-tracked-files-mandatory) | Enforces "never bypass hooks or formatters": a failing pre-commit hook must be fixed and retried, not skipped. It replaces the old `enforce-git-dash-c` hook and the separately installed `block-no-verify` tool. Agents run git only through the git MCP tools; see [Git via the git MCP](git.instructions.md#git-via-the-git-mcp-mandatory). |
 | `block-git-worktree` | `git worktree add`, and the equivalent native `EnterWorktree` tool call | Worktrees split repo state across multiple linked checkouts sharing one object store; this template's tooling assumes a single checkout per repo directory, and an errant `worktree add` can leave the primary checkout bare with no work tree of its own. See [Avoid `git worktree`](git.instructions.md#avoid-git-worktree). |
 | `block-dotnet-tool-install` | `dotnet tool install` (local or global), `dotnet tool exec` and `dotnet new tool-manifest`; the commands the build-dotnet MCP server runs (`dotnet build`, `test`, `restore`, `clean`, `cscleanup`, `buildcheck`, `format`, `reportgenerator`, `package search`, and `dotnet tool run` of those tools), in any position in the command; an option before the dotnet subcommand unless the option is the whole command (`dotnet --info`) | This container's .NET global tools are pinned and baked into the image at build time; installing or running an unpinned tool at runtime would bypass the dependency-selection review the pinned set went through. The build and test commands run through the [build-dotnet MCP tools](dotnet.instructions.md#build-dotnet-mcp-tools-mandatory), and the message names the tool to use. |
 | `enforce-ssh-host-and-key` | Any `ssh` call other than exactly `ssh user@host command...` with no flags, and one when no usable key is loaded in the forwarded ssh-agent | `ssh` has a blanket allow entry; the danger is in the destination, not the verb, which a permission-rule prefix pattern cannot scope. Restricts the host to a private-network suffix and requires the agent to hold a working key first, since this container never mounts raw private key files. |
